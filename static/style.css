@@ -1,0 +1,215 @@
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0d1117;
+    color: #ffffff;
+    overflow: hidden;
+    touch-action: none;
+}
+
+.screen {
+    display: none;
+    padding: 20px;
+    max-width: 520px;
+    margin: 0 auto;
+    height: 100vh;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+
+.active {
+    display: block;
+}
+
+.card {
+    background: #161b22;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    border: 1px solid #30363d;
+}
+.chat-box {
+    height: 190px;
+    overflow-y: auto;
+    background: #0b141a;
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid #233138;
+}
+
+.chat-box-tall {
+    height: 250px;
+}
+
+.wa-bubble {
+    max-width: 82%;
+    padding: 8px 12px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.wa-bubble.other {
+    align-self: flex-start;
+    background: #202c33;
+    color: #e9edef;
+    border-bottom-left-radius: 4px;
+}
+
+.wa-bubble.mine {
+    align-self: flex-end;
+    background: #005c4b;
+    color: #e9edef;
+    border-bottom-right-radius: 4px;
+}
+
+.wa-bubble small {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    opacity: 0.72;
+}
+.wa-thread-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 12px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    border: 2px solid #22c55e;
+    background: rgba(34, 197, 94, 0.16);
+    color: #dcfce7;
+}
+
+.wa-thread-item.pending {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.2);
+    color: #fee2e2;
+}
+
+.wa-pill {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: #ffffff;
+    background: #16a34a;
+}
+
+.wa-thread-item.pending .wa-pill {
+    background: #dc2626;
+}
+button {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    background: #00c853;
+    color: #ffffff;
+}
+
+button.btn-secondary {
+    background: #30363d;
+}
+
+button.btn-danger {
+    background: #d32f2f;
+}
+
+button.btn-install {
+    background: #0284c7;
+}
+
+button:active {
+    transform: scale(0.98);
+    opacity: 0.9;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0;
+    border-radius: 6px;
+    border: 1px solid #30363d;
+    background: #0d1117;
+    color: #ffffff;
+    font-size: 15px;
+}
+#gearBtn {
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    background: #ff9800;
+    font-size: 20px;
+    z-index: 100;
+    display: none;
+}
+
+#gameUI {
+    display: none;
+    position: fixed;
+    inset: 0;
+    touch-action: none;
+    user-select: none;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#joystickZone {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    width: 140px;
+    height: 140px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+}
+
+#boostBtn {
+    position: absolute;
+    bottom: 40px;
+    right: 28px;
+    width: 92px;
+    height: 92px;
+    margin: 0;
+    border-radius: 50%;
+    background: rgba(255, 87, 34, 0.8);
+    font-size: 14px;
+}
+
+#hud {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background: rgba(0, 0, 0, 0.65);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    pointer-events: none;
+}

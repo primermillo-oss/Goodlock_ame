@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#00c853" />
+    <title>Good Lock - Juegos AME</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="stylesheet" href="/static/style.css?v=2" />
+    <style>
+        #rotateNotice {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(13, 17, 23, 0.96);
+            color: #ffffff;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            font-size: 18px;
+        }
+        #gameUI.in-game {
+            width: 100vw;
+            height: 100vh;
+        }
+        @media (orientation: portrait) and (max-width: 900px) {
+            #gameUI.in-game ~ #rotateNotice {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button id="gearBtn" onclick="openManagerPanel()">⚙</button>
+
+    <div id="authScreen" class="screen active">
+        <h1>Good Lock</h1>
+        <h3>Juegos AME</h3>
+        <button id="btnInstallPwa" class="btn-install" style="display:none;" onclick="installPwa()">
+            📲 Instalar en pantalla principal
+        </button>
+        <div class="card">
+            <input id="authEmail" type="email" placeholder="Correo electrónico" />
+            <input id="authPass" type="password" placeholder="Contraseña" />
+            <input id="authCedula" type="text" placeholder="Cédula (única, obligatoria al registrarse)" />
+            <button onclick="doLogin()">Iniciar Sesión</button>
+            <button class="btn-secondary" onclick="doRegister()">Registrarse</button>
+            <div id="authMsg" style="font-size:13px; margin-top:6px;"></div>
+        </div>
+    </div>
+
+    <div id="tutorialScreen" class="screen">
+        <h2>Tutorial - Good Lock</h2>
+        <div class="card">
+            <p><strong>1. Modos:</strong> Elige sala de $1, $5, $10 o $20.</p>
+            <p><strong>2. Turbo:</strong> Consume $0.05/s de tus ganancias y los suelta desde tu cola al campo.</p>
+            <p><strong>3. Escape:</strong> Cruza el borde rojo para cobrar tu entrada + 90% de ganancias.</p>
+            <p><strong>4. Pagos:</strong> Recargas y retiros por Pago Móvil atendidos por gerencia.</p>
+        </div>
+        <button onclick="afterTutorial()">Entendido, continuar</button>
+    </div>
+
+    <div id="kycScreen" class="screen">
+        <h2>Verificación de Identidad (KYC)</h2>
+        <div class="card">
+            <p>Escribe tu número de cédula (único por jugador) y sube tu foto de cédula y selfie.</p>
+            <label>Número de Cédula:</label>
+            <input id="kycCedula" type="text" placeholder="Ej: V-12345678" />
+            <label>Foto de Cédula:</label>
+            <input id="kycIdFile" type="file" accept="image/*" />
+            <label>Foto del Rostro (Selfie):</label>
+            <input id="kycSelfieFile" type="file" accept="image/*" />
+            <button onclick="submitKyc()">Enviar Documentos</button>
+            <div id="kycMsg" style="font-size:13px; margin-top:6px;"></div>
+        </div>
+    </div>
+    <div id="menuScreen" class="screen">
+        <h2>Good Lock - Juegos AME</h2>
+        <div class="card">
+            <div>Saldo Disponible</div>
+            <h1 id="balanceText">$0.00</h1>
+            <div id="balanceSecs">Equivale a 0.00 segundos</div>
+        </div>
+        <button onclick="showScreen('modesScreen')">🎮 Iniciar Partida</button>
+        <button onclick="openEditSnake()">🐍 Editar Culebra</button>
+        <button onclick="openUserChat('recarga', 'rechargeScreen', 'rechargeChatBox')">💳 Recargar Minutos</button>
+        <button onclick="openUserChat('retiro', 'withdrawScreen', 'withdrawChatBox')">💸 Retirar Dinero</button>
+        <button onclick="openUserChat('soporte', 'supportScreen', 'supportChatBox')">🎧 Atención al Cliente</button>
+        <button class="btn-secondary" onclick="showScreen('tutorialScreen')">📘 Ver Tutorial</button>
+    </div>
+
+    <div id="editSnakeScreen" class="screen">
+        <h2>Editar Culebra</h2>
+        <div class="card">
+            <label>Nombre de tu serpiente:</label>
+            <input id="snakeNameInput" type="text" />
+            <label>Color de tu serpiente:</label>
+            <input id="snakeColorInput" type="color" value="#00ff88" />
+            <label>Nueva contraseña (opcional para iniciar sesión):</label>
+            <input id="snakeNewPassInput" type="password" placeholder="Dejar vacío si no deseas cambiarla" />
+            <button onclick="saveSnake()">Guardar Cambios</button>
+            <div id="snakeMsg" style="font-size:13px; margin-top:6px;"></div>
+        </div>
+        <button class="btn-secondary" onclick="showScreen('menuScreen')">Volver</button>
+    </div>
+
+    <div id="modesScreen" class="screen">
+        <h2>Selecciona Modo de Juego</h2>
+        <button onclick="joinMode('1')">Modo $1.00 (1.40 min)</button>
+        <button onclick="joinMode('5')">Modo $5.00 (7.00 min)</button>
+        <button onclick="joinMode('10')">Modo $10.00 (14.00 min)</button>
+        <button onclick="joinMode('20')">Modo $20.00 (28.00 min)</button>
+        <button class="btn-secondary" onclick="showScreen('menuScreen')">Volver</button>
+    </div>
+
+    <div id="rechargeScreen" class="screen">
+        <h2>Recargar Saldo</h2>
+        <div class="card">
+            <strong>Datos Pago Móvil Oficial:</strong><br />
+            Banco: Mercantil (0105)<br />
+            Teléfono: 04127470470<br />
+            Cédula: 32267920
+        </div>
+        <div class="card">
+            <h4>Reporte de Pago</h4>
+            <div id="rechargeChatBox" class="chat-box"></div>
+            <input id="rechargeInput" type="text" placeholder="Referencia y monto..." />
+            <button onclick="sendUserMsg('recarga', 'rechargeInput', 'rechargeChatBox')">Enviar Reporte</button>
+        </div>
+        <button class="btn-secondary" onclick="showScreen('menuScreen')">Volver</button>
+    </div>
+
+    <div id="withdrawScreen" class="screen">
+        <h2>Retirar Dinero</h2>
+        <div class="card">
+            <label>Tu Cédula:</label>
+            <input id="pmCedula" type="text" />
+            <label>Tu Teléfono:</label>
+            <input id="pmTelefono" type="text" />
+            <label>Tu Banco:</label>
+            <input id="pmBanco" type="text" />
+            <button onclick="savePmProfile()">Guardar Datos Pago Móvil</button>
+        </div>
+        <div class="card">
+            <h4>Chat de Retiros</h4>
+            <div id="withdrawChatBox" class="chat-box"></div>
+            <input id="withdrawInput" type="text" placeholder="Monto a retirar..." />
+            <button onclick="sendUserMsg('retiro', 'withdrawInput', 'withdrawChatBox')">Enviar Solicitud</button>
+        </div>
+        <button class="btn-secondary" onclick="showScreen('menuScreen')">Volver</button>
+    </div>
+
+    <div id="supportScreen" class="screen">
+        <h2>Atención al Cliente</h2>
+        <div class="card">
+            <div id="supportChatBox" class="chat-box chat-box-tall"></div>
+            <input id="supportInput" type="text" placeholder="Escribe tu mensaje..." />
+            <button onclick="sendUserMsg('soporte', 'supportInput', 'supportChatBox')">Enviar Mensaje</button>
+        </div>
+        <a href="https://wa.me" target="_blank" rel="noopener">
+            <button type="button">📲 Contactar por WhatsApp (04127470470)</button>
+        </a>
+        <button class="btn-secondary" onclick="showScreen('menuScreen')">Volver</button>
+    </div>
+
+    <div id="managerScreen" class="screen">
+        <h2>Panel de Gerencia</h2>
+        <button onclick="openManagerChats('recarga')">💰 Reportes de Pago</button>
+        <button onclick="openManagerChats('retiro')">🏦 Solicitudes de Retiro</button>
+        <button onclick="openManagerChats('soporte')">💬 Chats de Atención</button>
+        <button onclick="openManagerKyc()">🪪 Revisión KYC</button>
+        <button onclick="showAddManager()">👔 Asignar Nuevo Gerente</button>
+        <div id="managerContent" style="margin-top:10px;"></div>
+        <button class="btn-secondary" onclick="showScreen('menuScreen')">Cerrar Panel</button>
+    </div>
+
+    <div id="gameUI">
+        <canvas id="gameCanvas"></canvas>
+        <div id="hud">
+            <div id="hudTime">Tiempo: 0s</div>
+            <div><strong>Top 10</strong></div>
+            <div id="hudTop"></div>
+        </div>
+        <div id="joystickZone"></div>
+        <button id="boostBtn">TURBO<br />($0.05/s)</button>
+    </div>
+
+    <div id="rotateNotice">
+        <div style="font-size:48px;margin-bottom:12px;">📱↻</div>
+        <strong>Gira tu teléfono en horizontal</strong>
+        <p style="font-size:14px;opacity:0.8;">Así tendrás mayor visión del campo alrededor de tu culebra.</p>
+    </div>
+    <script src="/static/game.js?v=4"></script>
+    <script>
+        let currentUser = null;
+        let deferredPrompt = null;
+        let activeChat = null;
+        let activeManagerView = null;
+
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/sw.js").catch(() => {});
+        }
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById("btnInstallPwa").style.display = "block";
+        });
+        async function installPwa() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            document.getElementById("btnInstallPwa").style.display = "none";
+        }
+
+        async function enterLandscapeMode() {
+            try {
+                if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                    await document.documentElement.requestFullscreen();
+                }
+            } catch (_) {}
+            try {
+                if (screen.orientation && screen.orientation.lock) {
+                    await screen.orientation.lock("landscape");
+                }
+            } catch (_) {}
+            window.dispatchEvent(new Event("resize"));
+        }
+
+        function exitLandscapeMode() {
+            try {
+                if (screen.orientation && screen.orientation.unlock) {
+                    screen.orientation.unlock();
+                }
+            } catch (_) {}
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+            const gameUI = document.getElementById("gameUI");
+            gameUI.style.display = "none";
+            gameUI.classList.remove("in-game");
+            if (id) {
+                exitLandscapeMode();
+                document.getElementById(id).classList.add("active");
+            }
+            if (!["rechargeScreen", "withdrawScreen", "supportScreen"].includes(id)) {
+                activeChat = null;
+            }
+            if (id !== "managerScreen") {
+                activeManagerView = null;
+            }
+        }
+
+        function refreshBalanceUi() {
+            if (!currentUser) return;
+            const bal = Number(currentUser.balance || 0);
+            document.getElementById("balanceText").textContent = `$${bal.toFixed(2)}`;
+            document.getElementById("balanceSecs").textContent = `Equivale a ${(bal / 0.05).toFixed(2)} segundos`;
+        }
+
+        async function syncBalanceFromServer() {
+            if (!currentUser) return;
+            try {
+                const res = await fetch(`/api/user/status/${encodeURIComponent(currentUser.email)}`);
+                if (!res.ok) return;
+                const data = await res.json();
+                currentUser.balance = data.balance;
+                currentUser.kyc_status = data.kyc_status;
+                currentUser.snake_name = data.snake_name;
+                currentUser.snake_color = data.snake_color;
+                refreshBalanceUi();
+            } catch (_) {}
+        }
+        async function doRegister() {
+            const fd = new FormData();
+            fd.append("email", document.getElementById("authEmail").value);
+            fd.append("password", document.getElementById("authPass").value);
+            fd.append("cedula", document.getElementById("authCedula").value);
+            const res = await fetch("/api/register", { method: "POST", body: fd });
+            const data = await res.json();
+            document.getElementById("authMsg").textContent = res.ok ? data.message : (data.detail || "Error");
+        }
+
+        async function doLogin() {
+            const fd = new FormData();
+            fd.append("email", document.getElementById("authEmail").value);
+            fd.append("password", document.getElementById("authPass").value);
+            const res = await fetch("/api/login", { method: "POST", body: fd });
+            const data = await res.json();
+            if (!res.ok) {
+                document.getElementById("authMsg").textContent = data.detail || "Error";
+                return;
+            }
+            currentUser = data;
+            document.getElementById("gearBtn").style.display = data.is_manager ? "block" : "none";
+            document.getElementById("pmCedula").value = data.pm_cedula || "";
+            document.getElementById("pmTelefono").value = data.pm_telefono || "";
+            document.getElementById("pmBanco").value = data.pm_banco || "";
+            document.getElementById("kycCedula").value = data.kyc_cedula || "";
+            refreshBalanceUi();
+            showScreen("tutorialScreen");
+        }
+
+        function afterTutorial() {
+            if (!currentUser) return showScreen("authScreen");
+            if (currentUser.kyc_status === "verified" || currentUser.is_manager) {
+                showScreen("menuScreen");
+            } else {
+                showScreen("kycScreen");
+            }
+        }
+
+        async function submitKyc() {
+            const fd = new FormData();
+            fd.append("email", currentUser.email);
+            fd.append("cedula", document.getElementById("kycCedula").value);
+            fd.append("id_photo", document.getElementById("kycIdFile").files[0]);
+            fd.append("selfie_photo", document.getElementById("kycSelfieFile").files[0]);
+            const res = await fetch("/api/kyc", { method: "POST", body: fd });
+            const data = await res.json();
+            document.getElementById("kycMsg").textContent = res.ok
+                ? "Documentos enviados. Espera la verificación del gerente."
+                : (data.detail || "Error al subir KYC");
+        }
+
+        function openEditSnake() {
+            document.getElementById("snakeNameInput").value = currentUser.snake_name || "";
+            document.getElementById("snakeColorInput").value = currentUser.snake_color || "#00ff88";
+            document.getElementById("snakeNewPassInput").value = "";
+            document.getElementById("snakeMsg").textContent = "";
+            showScreen("editSnakeScreen");
+        }
+
+        async function saveSnake() {
+            const fd = new FormData();
+            fd.append("email", currentUser.email);
+            fd.append("snake_name", document.getElementById("snakeNameInput").value);
+            fd.append("snake_color", document.getElementById("snakeColorInput").value);
+            fd.append("new_password", document.getElementById("snakeNewPassInput").value);
+            const res = await fetch("/api/snake", { method: "POST", body: fd });
+            const data = await res.json();
+            if (!res.ok) {
+                document.getElementById("snakeMsg").textContent = data.detail || "Error";
+                return;
+            }
+            currentUser.snake_name = data.snake_name;
+            currentUser.snake_color = data.snake_color;
+            document.getElementById("snakeNewPassInput").value = "";
+            document.getElementById("snakeMsg").textContent = data.password_updated
+                ? "Culebra y nueva contraseña actualizadas."
+                : "Culebra actualizada.";
+        }
+
+        function renderBubbles(box, messages, viewerRole = "user") {
+            if (!box) return;
+            const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+            box.innerHTML = "";
+            for (const m of messages) {
+                const msgRole = m.sender === "manager" ? "manager" : "user";
+                const isMine = msgRole === viewerRole;
+                const div = document.createElement("div");
+                div.className = `wa-bubble ${isMine ? "mine" : "other"}`;
+                div.textContent = m.text;
+                const ts = document.createElement("small");
+                ts.textContent = m.timestamp || "";
+                div.appendChild(ts);
+                box.appendChild(div);
+            }
+            if (nearBottom) {
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        async function openUserChat(category, screenId, boxId) {
+            showScreen(screenId);
+            activeChat = { category, boxId };
+            const res = await fetch(`/api/chat/${category}/${encodeURIComponent(currentUser.email)}`);
+            if (res.ok) {
+                renderBubbles(document.getElementById(boxId), await res.json(), "user");
+            }
+        }
+
+        async function sendUserMsg(category, inputId, boxId) {
+            const input = document.getElementById(inputId);
+            const text = input.value.trim();
+            if (!text) return;
+            const fd = new FormData();
+            fd.append("user_email", currentUser.email);
+            fd.append("category", category);
+            fd.append("sender", "user");
+            fd.append("text", text);
+            await fetch("/api/chat/send", { method: "POST", body: fd });
+            input.value = "";
+            openUserChat(category, document.querySelector(".screen.active").id, boxId);
+        }
+
+        async function savePmProfile() {
+            const fd = new FormData();
+            fd.append("email", currentUser.email);
+            fd.append("cedula", document.getElementById("pmCedula").value);
+            fd.append("telefono", document.getElementById("pmTelefono").value);
+            fd.append("banco", document.getElementById("pmBanco").value);
+            await fetch("/api/withdraw_profile", { method: "POST", body: fd });
+            alert("Datos guardados");
+        }
+        function openManagerPanel() {
+            activeManagerView = null;
+            document.getElementById("managerContent").innerHTML = "";
+            showScreen("managerScreen");
+        }
+
+        async function openManagerChats(category) {
+            activeManagerView = { mode: "list", category, userEmail: null };
+            const box = document.getElementById("managerContent");
+            const res = await fetch(`/api/manager/chats/${category}?manager_email=${encodeURIComponent(currentUser.email)}`);
+            if (!res.ok) return;
+            const rows = await res.json();
+            const grouped = new Map();
+            for (const r of rows) {
+                if (!grouped.has(r.user_email)) grouped.set(r.user_email, []);
+                grouped.get(r.user_email).push(r);
+            }
+            box.innerHTML = "";
+            if (!grouped.size) {
+                box.innerHTML = `<div class="card">Sin mensajes en ${category}.</div>`;
+                return;
+            }
+            grouped.forEach((msgs, userEmail) => {
+                const pending = msgs.some((m) => !m.is_resolved && m.sender !== "manager");
+                const item = document.createElement("div");
+                item.className = `wa-thread-item ${pending ? "pending" : ""}`;
+                item.innerHTML = `<span>${userEmail}</span><span class="wa-pill">${pending ? "Sin responder" : "Respondido"}</span>`;
+                item.onclick = () => openManagerThreadDetail(category, userEmail, msgs);
+                box.appendChild(item);
+            });
+        }
+
+        function openManagerThreadDetail(category, userEmail, msgs) {
+            activeManagerView = { mode: "detail", category, userEmail };
+            const box = document.getElementById("managerContent");
+            const lastMsg = msgs[msgs.length - 1];
+            const pmInfo = lastMsg && lastMsg.pm ? `<div style="font-size:12px;margin-bottom:6px;">${lastMsg.pm}</div>` : "";
+            box.innerHTML = `<div class="card">
+                <button class="btn-secondary" onclick="openManagerChats('${category}')">⬅ Lista de chats</button>
+                <h4>${userEmail} (${category})</h4>
+                ${pmInfo}
+                <div id="mgrBubbles" class="chat-box chat-box-tall"></div>
+                <input id="mgrAmount" type="number" step="0.01" value="0" placeholder="Monto a sumar/restar ($)" />
+                <input id="mgrReply" type="text" placeholder="Escribe tu respuesta..." />
+                <button id="mgrSendBtn">Enviar Respuesta</button>
+            </div>`;
+            renderBubbles(document.getElementById("mgrBubbles"), msgs, "manager");
+            document.getElementById("mgrSendBtn").onclick = async () => {
+                const fd = new FormData();
+                fd.append("manager_email", currentUser.email);
+                fd.append("msg_id", lastMsg.id);
+                fd.append("category", category);
+                fd.append("amount", document.getElementById("mgrAmount").value || "0");
+                fd.append("reply_text", document.getElementById("mgrReply").value);
+                await fetch("/api/manager/resolve", { method: "POST", body: fd });
+                openManagerChats(category);
+            };
+        }
+
+        async function openManagerKyc() {
+            activeManagerView = null;
+            const box = document.getElementById("managerContent");
+            const res = await fetch(`/api/manager/kyc?manager_email=${encodeURIComponent(currentUser.email)}`);
+            const users = await res.json();
+            box.innerHTML = "";
+            if (!users.length) {
+                box.innerHTML = `<div class="card">No hay KYC pendientes.</div>`;
+                return;
+            }
+            for (const u of users) {
+                const card = document.createElement("div");
+                card.className = "card";
+                card.innerHTML = `<strong>${u.email}</strong><br />
+                    <span>Cédula única: <strong>${u.cedula}</strong></span>
+                    <div style="display:flex;gap:6px;margin:8px 0;">
+                        <img src="${u.id_url}" style="width:50%;border-radius:6px;" />
+                        <img src="${u.selfie_url}" style="width:50%;border-radius:6px;" />
+                    </div>
+                    <button data-ok="1">Aprobar</button>
+                    <button class="btn-danger" data-no="1">Rechazar</button>`;
+                card.querySelector("[data-ok]").onclick = async () => {
+                    const fd = new FormData();
+                    fd.append("manager_email", currentUser.email);
+                    fd.append("user_email", u.email);
+                    fd.append("decision", "verified");
+                    await fetch("/api/manager/kyc/decision", { method: "POST", body: fd });
+                    openManagerKyc();
+                };
+                card.querySelector("[data-no]").onclick = async () => {
+                    const fd = new FormData();
+                    fd.append("manager_email", currentUser.email);
+                    fd.append("user_email", u.email);
+                    fd.append("decision", "rejected");
+                    await fetch("/api/manager/kyc/decision", { method: "POST", body: fd });
+                    openManagerKyc();
+                };
+                box.appendChild(card);
+            }
+        }
+        function showAddManager() {
+            activeManagerView = null;
+            document.getElementById("managerContent").innerHTML = `<div class="card">
+                <input id="newMgrEmail" type="email" placeholder="Correo nuevo gerente" />
+                <input id="newMgrPass" type="password" placeholder="Contraseña" />
+                <button onclick="addManager()">Guardar Gerente</button>
+            </div>`;
+        }
+
+        async function addManager() {
+            const fd = new FormData();
+            fd.append("manager_email", currentUser.email);
+            fd.append("new_email", document.getElementById("newMgrEmail").value);
+            fd.append("new_password", document.getElementById("newMgrPass").value);
+            await fetch("/api/manager/add", { method: "POST", body: fd });
+            alert("Gerente asignado");
+        }
+
+        async function joinMode(mode) {
+            const rRes = await fetch(`/api/rooms/${mode}`);
+            const list = await rRes.json();
+            const roomId = list[0].room_id;
+            const proto = location.protocol === "https:" ? "wss" : "ws";
+            ws = new WebSocket(`${proto}://${location.host}/ws/play/${mode}/${roomId}/${encodeURIComponent(currentUser.email)}`);
+            showScreen(null);
+            const gameUI = document.getElementById("gameUI");
+            gameUI.style.display = "block";
+            gameUI.classList.add("in-game");
+            await enterLandscapeMode();
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.type === "state") {
+                    myId = msg.you;
+                    gameState = msg;
+                    document.getElementById("hudTime").textContent = `Tiempo: ${msg.time_left}s`;
+                    const lines = msg.ranking.map((r, idx) => `${idx + 1}. ${r.name}: $${r.val.toFixed(2)}`);
+                    document.getElementById("hudTop").innerHTML = lines.join("<br />");
+                } else if (msg.type === "escaped" || msg.type === "game_over" || msg.type === "error") {
+                    alert(msg.reason || msg.msg || `Escapaste con $${msg.payout}`);
+                    ws.close();
+                    ws = null;
+                    syncBalanceFromServer();
+                    showScreen("menuScreen");
+                }
+            };
+        }
+
+        setInterval(async () => {
+            if (!currentUser) return;
+            await syncBalanceFromServer();
+
+            if (activeChat) {
+                try {
+                    const res = await fetch(`/api/chat/${activeChat.category}/${encodeURIComponent(currentUser.email)}`);
+                    if (res.ok) {
+                        renderBubbles(document.getElementById(activeChat.boxId), await res.json(), "user");
+                    }
+                } catch (_) {}
+            }
+
+            if (activeManagerView) {
+                if (activeManagerView.mode === "list") {
+                    await openManagerChats(activeManagerView.category);
+                } else if (activeManagerView.mode === "detail") {
+                    try {
+                        const res = await fetch(
+                            `/api/manager/chats/${activeManagerView.category}?manager_email=${encodeURIComponent(currentUser.email)}`
+                        );
+                        if (res.ok) {
+                            const rows = await res.json();
+                            const thread = rows.filter((r) => r.user_email === activeManagerView.userEmail);
+                            renderBubbles(document.getElementById("mgrBubbles"), thread, "manager");
+                        }
+                    } catch (_) {}
+                }
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
